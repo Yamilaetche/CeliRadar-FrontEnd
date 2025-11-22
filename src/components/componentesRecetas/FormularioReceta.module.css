@@ -1,0 +1,80 @@
+@import "../styles/general.css";
+
+/* Contenedor principal */
+.recipeForm {
+  background: linear-gradient(180deg, #ffffff 0%, #f6fdf6 100%);
+  padding: 30px 40px;
+  border-radius: 16px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  max-width: 600px;
+  margin: 40px auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  font-family: 'Inter', sans-serif;
+  color: var(--texto);
+  transition: all 0.3s ease;
+}
+
+/* Título */
+.recipeForm h2 {
+  text-align: center;
+  color: var(--verde-oscuro);
+  font-size: 1.8rem;
+  margin-bottom: 10px;
+  font-weight: 600;
+}
+
+/* Campos del formulario */
+.recipeForm input,
+.recipeForm select,
+.recipeForm textarea {
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1.5px solid #ccc;
+  font-size: 1.1rem;
+  width: 100%;
+  background-color: #f9f9f9;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Hover y focus */
+.recipeForm input:focus,
+.recipeForm select:focus,
+.recipeForm textarea:focus {
+  border-color: var(--verde-principal);
+  box-shadow: 0 0 5px rgba(34, 139, 34, 0.3);
+  outline: none;
+}
+
+/* Textareas más amplios */
+.recipeForm textarea {
+  resize: vertical;
+  min-height: 120px;
+}
+
+/* Botón */
+.recipeForm button {
+  background: var(--verde-principal);
+  color: var(--blanco);
+  border: none;
+  padding: 14px 18px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 1.1rem;
+  transition: all 0.3s ease;
+  letter-spacing: 0.5px;
+}
+
+.recipeForm button:hover {
+  background: var(--verde-oscuro);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+}
+
+/* Pequeña animación al pasar el mouse sobre la tarjeta */
+.recipeForm:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+}

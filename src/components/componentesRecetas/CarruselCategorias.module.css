@@ -1,0 +1,101 @@
+@import "../styles/general.css";
+
+/* Contenedor principal */
+.carouselContainer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(100% - 80px);
+  margin: 2rem auto;
+  overflow: hidden;
+}
+
+/* Área interna */
+.carouselInner {
+  display: flex;
+  gap: 1.5rem;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  transition: transform 1s ease-in-out;
+}
+
+/* Tarjetas */
+.card {
+  position: relative;
+  width: 48%;
+  height: 300px;
+  border-radius: 1.2rem;
+  overflow: hidden;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  transition: transform 0.4s ease, box-shadow 0.4s ease;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background-color: #000;
+}
+
+/* Imagen centrada y resaltada */
+.image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+  transition: transform 0.6s ease;
+}
+
+/* Efecto al pasar el mouse */
+.card:hover {
+  transform: scale(1.05);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+}
+
+.card:hover .image {
+  transform: scale(1.08);
+}
+
+/* Flechas */
+.arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  color: white;
+  background-color: rgba(0, 0, 0, 0.5);
+  border: none;
+  border-radius: 50%;
+  padding: 0.6rem;
+  cursor: pointer;
+  z-index: 10;
+  transition: background-color 0.3s, transform 0.2s;
+}
+
+.arrow:hover {
+  background-color: rgba(0, 0, 0, 0.8);
+  transform: translateY(-50%) scale(1.1);
+}
+
+.arrowLeft {
+  left: 1rem;
+}
+
+.arrowRight {
+  right: 1rem;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  .card {
+    width: 85%;
+    height: 220px;
+  }
+
+  .carouselInner {
+    flex-direction: column;
+  }
+
+  .arrow {
+    display: none;
+  }
+}
