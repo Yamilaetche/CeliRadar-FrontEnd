@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState, useCallback } from "react";
 
 import MenuHorizontal from "../components/MenuHorizontal";
@@ -206,10 +207,10 @@ export default function RecetasPage({ usuarioId = null }) {
         </section>
 
         <ModalContacto />
+
         <Fotter />
       </main>
     </div>
   );
 }
-
 

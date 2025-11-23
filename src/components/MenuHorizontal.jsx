@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 
 
@@ -27,6 +28,7 @@ export default function MenuHorizontal() {
         <img src="../IMAGENES/Logo.png" alt="Logo CeliRadar" className="logo-img" />
         <span className="logo-texto">CeliRadar</span>
       </div>
+
     </header>
   );
 }

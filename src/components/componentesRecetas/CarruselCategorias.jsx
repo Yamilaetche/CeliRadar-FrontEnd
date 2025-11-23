@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import React, { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import styles from "./CarruselCategorias.module.css";
@@ -167,6 +168,39 @@ export default function CarruselCategorias({
   if (loading) return <p className={styles.loading}>Cargando categorías...</p>;
   if (error) return <p className={styles.error}>{error}</p>;
   if (!Array.isArray(categorias) || categorias.length === 0) return <p className={styles.empty}>Sin categorías</p>;
+=======
+import React, { useState, useEffect } from "react";
+import styles from "./CarruselCategorias.module.css";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+
+const categorias = [
+  { nombre: "Panes", imagen: "/assets/Panes.jpg" },
+  { nombre: "Pastas", imagen: "/assets/PASTAS.jpg" },
+  { nombre: "Tortas y dulces", imagen: "/assets/dulces.jpg" },
+  { nombre: "Masas", imagen: "/assets/Masas.jpg" },
+];
+
+export default function CarruselCategorias({ setCategoria }) {
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  const prevSlide = () => {
+    setIndex((prev) => (prev === 0 ? categorias.length - 2 : prev - 1));
+  };
+
+  const nextSlide = () => {
+    setIndex((prev) => (prev >= categorias.length - 2 ? 0 : prev + 1));
+  };
+
+  useEffect(() => {
+    if (paused) return;
+    const interval = setInterval(nextSlide, 4000);
+    return () => clearInterval(interval);
+  }, [index, paused]);
+
+  const visible = categorias.slice(index, index + 2);
+  if (visible.length < 2) visible.push(categorias[0]);
+>>>>>>> yamila-dev
 
   return (
     <div
@@ -174,6 +208,7 @@ export default function CarruselCategorias({
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
+<<<<<<< HEAD
       <button className={`${styles.arrow} ${styles.arrowLeft}`} onClick={prev} aria-label="Anterior">
         <ChevronLeft size={28} />
       </button>
@@ -208,11 +243,32 @@ export default function CarruselCategorias({
 
       <button className={`${styles.arrow} ${styles.arrowRight}`} onClick={next} aria-label="Siguiente">
         <ChevronRight size={28} />
+=======
+      <button className={`${styles.arrow} ${styles.arrowLeft}`} onClick={prevSlide}>
+        <ChevronLeft size={40} />
+      </button>
+
+      <div className={styles.carouselInner}>
+        {visible.map((cat, i) => (
+          <div
+            key={i}
+            className={styles.card}
+            onClick={() => setCategoria(cat.nombre)}
+          >
+            <img src={cat.imagen} alt={cat.nombre} className={styles.image} />
+          </div>
+        ))}
+      </div>
+
+      <button className={`${styles.arrow} ${styles.arrowRight}`} onClick={nextSlide}>
+        <ChevronRight size={40} />
+>>>>>>> yamila-dev
       </button>
     </div>
   );
 }
 
+<<<<<<< HEAD
 CarruselCategorias.propTypes = {
   categorias: PropTypes.array,
   categoriaSeleccionada: PropTypes.string,
@@ -221,6 +277,17 @@ CarruselCategorias.propTypes = {
   apiBase: PropTypes.string,
   autoplayMs: PropTypes.number,
 };
+=======
+
+
+
+
+
+
+
+
+
+>>>>>>> yamila-dev
 
 
 

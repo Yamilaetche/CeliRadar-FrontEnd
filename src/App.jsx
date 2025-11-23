@@ -8,3 +8,11 @@ export default function App() {
 
 
 
+import React from 'react';
+import MapaPage from './pages/MapaPage';
+
+function App() {
+  return <MapaPage />;
+}
+
+

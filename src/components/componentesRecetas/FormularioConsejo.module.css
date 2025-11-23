@@ -1,5 +1,9 @@
+<<<<<<< HEAD
 @import "../../styles/general.css";
 
+=======
+@import '../styles/general.css';
+>>>>>>> yamila-dev
 
 .consejoForm {
   background: var(--blanco);
