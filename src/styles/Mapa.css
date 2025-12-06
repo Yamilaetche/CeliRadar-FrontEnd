@@ -20,7 +20,7 @@
 }
 
 body {
-  background: var(--gris-claro);
+  background: var(--gris-claro) url('/IMAGENES/fondo1.jpg') no-repeat center center fixed;
   font-family: "Poppins", sans-serif;
   color: var(--texto);
 }
@@ -29,6 +29,7 @@ body {
    CONTENEDOR GENERAL
 ========================= */
 .mapa-contenedor {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100vh;
@@ -91,7 +92,7 @@ body {
 .contenido-principal {
   flex: 1;
   display: flex;
-  height: 100%;
+  height: calc(100vh - 120px);
   overflow: hidden;
 }
 
@@ -160,4 +161,3 @@ footer {
     border-top: 2px solid var(--verde-principal);
   }
 }
-

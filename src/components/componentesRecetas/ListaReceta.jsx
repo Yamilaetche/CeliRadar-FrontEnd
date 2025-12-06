@@ -1,5 +1,4 @@
-<<<<<<< HEAD
-// ListaReceta.jsx
+
 import React, { useEffect, useState, useRef } from "react";
 import PropTypes from "prop-types";
 import styles from "./ListaReceta.module.css";
@@ -15,6 +14,7 @@ function safeId(obj = {}) {
     null
   );
 }
+
 function normalizeOne(r = {}) {
   const rec = r.receta ?? r;
   return {
@@ -26,20 +26,23 @@ function normalizeOne(r = {}) {
     raw: rec,
   };
 }
+
 function normalizeArray(arr = []) {
   if (!Array.isArray(arr)) return [];
   return arr.map(normalizeOne);
 }
 
+// ---------------------- ListaReceta (export default) ----------------------
 export default function ListaReceta({
   recetas: recetasProp = null,
   usuarioId = null,
-  apiBase = "http://localhost:3000",
+  apiBase = "http://localhost:3001",
 }) {
-  const [recetasInternas, setRecetasInternas] = useState(() => normalizeArray(recetasProp ?? []));
+  const [recetasInternas, setRecetasInternas] = useState(() =>
+    normalizeArray(recetasProp ?? [])
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-
   const [favoritos, setFavoritos] = useState([]);
   const [busyIds, setBusyIds] = useState({});
 
@@ -51,25 +54,29 @@ export default function ListaReceta({
 
   const usingProp = Array.isArray(recetasProp);
 
+  // Actualizar recetas si vienen por props
   useEffect(() => {
-    if (usingProp) {
-      setRecetasInternas(normalizeArray(recetasProp));
-    }
+    if (usingProp) setRecetasInternas(normalizeArray(recetasProp));
   }, [recetasProp, usingProp]);
 
+  // Cargar recetas desde API si no vienen por props
   useEffect(() => {
     if (usingProp) return;
-    let controller = new AbortController();
+
+    const controller = new AbortController();
     let did = false;
+
     (async () => {
       setLoading(true);
       setError(null);
       const base = apiBase.replace(/\/$/, "");
-      const tries = RECETAS_PATHS.map((p) => `${base}${p}`);
-      for (const url of tries) {
+      const urls = RECETAS_PATHS.map((p) => `${base}${p}`);
+
+      for (const url of urls) {
         try {
           const res = await fetch(url, { signal: controller.signal });
           if (!res || !res.ok) continue;
+
           const data = await res.json();
           const arr = Array.isArray(data)
             ? data
@@ -78,7 +85,9 @@ export default function ListaReceta({
             : Array.isArray(data.data)
             ? data.data
             : [];
+
           if (!mountedRef.current) return;
+
           setRecetasInternas(normalizeArray(arr));
           did = true;
           break;
@@ -87,28 +96,36 @@ export default function ListaReceta({
           continue;
         }
       }
+
       if (!did && mountedRef.current) {
         setRecetasInternas([]);
         setError("No se pudieron cargar recetas desde la API.");
       }
       if (mountedRef.current) setLoading(false);
     })();
+
     return () => controller.abort();
   }, [apiBase, usingProp]);
 
+  // Cargar favoritos del usuario
   useEffect(() => {
     if (!usuarioId) {
       setFavoritos([]);
       return;
     }
+
     const controller = new AbortController();
     (async () => {
       try {
-        const res = await fetch(`${apiBase.replace(/\/$/, "")}/favoritos/${usuarioId}`, { signal: controller.signal });
+        const res = await fetch(`${apiBase.replace(/\/$/, "")}/favoritos/${usuarioId}`, {
+          signal: controller.signal,
+        });
+
         if (!res.ok) {
           setFavoritos([]);
           return;
         }
+
         const data = await res.json();
         const ids = Array.isArray(data)
           ? data
@@ -119,6 +136,7 @@ export default function ListaReceta({
               })
               .filter(Boolean)
           : [];
+
         if (mountedRef.current) setFavoritos(ids);
       } catch (err) {
         if (err.name === "AbortError") return;
@@ -126,6 +144,7 @@ export default function ListaReceta({
         if (mountedRef.current) setFavoritos([]);
       }
     })();
+
     return () => controller.abort();
   }, [usuarioId, apiBase]);
 
@@ -137,11 +156,14 @@ export default function ListaReceta({
       alert("Iniciá sesión para marcar favoritos.");
       return;
     }
+
     const id = String(recetaId);
     if (busyIds[id]) return;
     const already = isFavorited(id);
+
     setFavoritos((prev) => (already ? prev.filter((x) => x !== id) : [...prev, id]));
     setBusyIds((b) => ({ ...b, [id]: true }));
+
     try {
       if (already) {
         const res = await fetch(`${apiBase.replace(/\/$/, "")}/favoritos/${usuarioId}/${id}`, {
@@ -174,8 +196,12 @@ export default function ListaReceta({
         (r) =>
           r &&
           ((typeof r.titulo === "string" && r.titulo.trim() !== "") ||
-            (r.ingredientes && (Array.isArray(r.ingredientes) ? r.ingredientes.length > 0 : String(r.ingredientes).trim() !== "")) ||
-            (r.pasos && (Array.isArray(r.pasos) ? r.pasos.length > 0 : String(r.pasos).trim() !== "")))
+            (r.ingredientes &&
+              (Array.isArray(r.ingredientes)
+                ? r.ingredientes.length > 0
+                : String(r.ingredientes).trim() !== "")) ||
+            (r.pasos &&
+              (Array.isArray(r.pasos) ? r.pasos.length > 0 : String(r.pasos).trim() !== "")))
       )
     : [];
 
@@ -194,12 +220,16 @@ export default function ListaReceta({
                 <h3 id={`titulo-${id}`} className={styles.title}>
                   {r.titulo}
                 </h3>
-                {r.categoria ? <p className={styles.category}>{r.categoria}</p> : null}
+                {r.categoria && <p className={styles.category}>{r.categoria}</p>}
 
                 {Array.isArray(r.ingredientes) ? (
                   <div className={styles.section}>
                     <strong>Ingredientes:</strong>
-                    <ul className={styles.list}>{r.ingredientes.map((ing, idx) => <li key={idx}>{String(ing)}</li>)}</ul>
+                    <ul className={styles.list}>
+                      {r.ingredientes.map((ing, idx) => (
+                        <li key={idx}>{String(ing)}</li>
+                      ))}
+                    </ul>
                   </div>
                 ) : r.ingredientes ? (
                   <div className={styles.section}>
@@ -211,7 +241,11 @@ export default function ListaReceta({
                 {Array.isArray(r.pasos) ? (
                   <div className={styles.section}>
                     <strong>Pasos:</strong>
-                    <ol className={styles.list}>{r.pasos.map((p, idx) => <li key={idx}>{String(p)}</li>)}</ol>
+                    <ol className={styles.list}>
+                      {r.pasos.map((p, idx) => (
+                        <li key={idx}>{String(p)}</li>
+                      ))}
+                    </ol>
                   </div>
                 ) : r.pasos ? (
                   <div className={styles.section}>
@@ -246,12 +280,9 @@ ListaReceta.propTypes = {
   apiBase: PropTypes.string,
 };
 
-=======
-import React from "react";
-import styles from "./ListaReceta.module.css";
-
-export default function RecipeList({ recetas }) {
-  if (recetas.length === 0) {
+// ---------------------- RecipeList (export nombrado) ----------------------
+export function RecipeList({ recetas }) {
+  if (!Array.isArray(recetas) || recetas.length === 0) {
     return <p className={styles.mensaje}>No hay recetas en esta categoría.</p>;
   }
 
@@ -275,4 +306,3 @@ export default function RecipeList({ recetas }) {
     </div>
   );
 }
->>>>>>> yamila-dev

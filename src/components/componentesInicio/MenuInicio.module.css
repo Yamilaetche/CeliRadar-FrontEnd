@@ -1,0 +1,72 @@
+/* MenuInicio.module.css */
+
+.nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 30px;
+  background-color: var(--verde-principal);
+  color: var(--blanco);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+/* CONTENEDOR IZQUIERDA: Ver recetas + Ir al mapa */
+.izquierda {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+/* BOTONES GENÉRICOS */
+.btn {
+  padding: 8px 18px;
+  background-color: var(--verde-suave);
+  color: var(--verde-oscuro);
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.btn:hover {
+  background-color: var(--blanco);
+  color: var(--verde-oscuro);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+}
+
+/* BOTÓN ESPECIAL: VER RECETAS */
+.btnRecetas {
+  background-color: var(--verde-oscuro);
+  color: var(--blanco);
+}
+
+.btnRecetas:hover {
+  background-color: var(--verde-principal);
+}
+
+/* CONTENEDOR DERECHA: Iniciar sesión + Suscribirse */
+.derecha {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+@media (max-width: 768px) {
+  .nav {
+    flex-direction: column;
+    align-items: center;
+    padding: 15px;
+  }
+
+  .izquierda,
+  .derecha {
+    width: 100%;
+    justify-content: center;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+}

@@ -1,6 +1,6 @@
 .mapaWrapper {
-  flex: 1;
-  height: 100%;
+  flex:1;
+  height: calc(100vh - 165px); /* 60 + 55 + 50 */
   width: 100%;
   position: relative;
 }

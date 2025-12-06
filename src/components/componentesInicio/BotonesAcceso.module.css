@@ -1,0 +1,61 @@
+.botones {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 25px;
+  margin-top: 40px;
+}
+
+/* ---------------- BOTÓN BASE ---------------- */
+
+.botonMapa,
+.botonRecetas {
+  width: 260px;
+  padding: 15px 0;
+  font-size: 20px;
+  font-weight: bold;
+  text-align: center;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: 0.25s ease-in-out;
+  box-shadow: 0 6px 15px rgba(0, 0, 0, 0.2);
+}
+
+/* ---------------- ESTILO MAPA ---------------- */
+
+.botonMapa {
+  background-color: #2f8f2f;
+  color: white;
+}
+
+.botonMapa:hover {
+  background-color: #287a28;
+  transform: translateY(-3px);
+}
+
+/* ---------------- ESTILO RECETAS ---------------- */
+
+.botonRecetas {
+  background-color: #1b6d1b;
+  color: white;
+}
+
+.botonRecetas:hover {
+  background-color: #155815;
+  transform: translateY(-3px);
+}
+
+/* ---------------- RESPONSIVE ---------------- */
+
+@media (max-width: 600px) {
+  .botones {
+    gap: 20px;
+  }
+
+  .botonMapa,
+  .botonRecetas {
+    width: 80%;
+    font-size: 18px;
+  }
+}

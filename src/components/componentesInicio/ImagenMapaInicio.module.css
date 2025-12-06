@@ -1,0 +1,25 @@
+.contenedor {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+/* Imagen centrada y con estilo moderno */
+.imagen {
+  width: 90%;
+  max-width: 800px;
+
+  border-radius: 15px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+
+  object-fit: cover;
+}
+
+/* RESPONSIVE */
+@media (max-width: 600px) {
+  .imagen {
+    width: 95%;
+    border-radius: 12px;
+  }
+}

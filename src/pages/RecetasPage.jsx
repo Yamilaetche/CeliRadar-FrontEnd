@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState, useCallback } from "react";
 
 import MenuHorizontal from "../components/MenuHorizontal";
@@ -7,14 +6,16 @@ import ListaReceta from "../components/componentesRecetas/ListaReceta";
 import FormularioReceta from "../components/componentesRecetas/FormularioReceta";
 import FormularioConsejo from "../components/componentesRecetas/FormularioConsejo";
 import ListaConsejos from "../components/componentesRecetas/ListaConsejos";
-import ModalContacto from "../components/Fotter"; 
-import Fotter from "../components/Fotter";
+import ModalContacto from "../components/componentesRecetas/ModalContacto"; 
+import Footer from "../components/Footer";
 
+import "../styles/recetas.css"; // CSS separado para esta página
 
-const BACKEND_BASES = ["http://localhost:3000", "http://127.0.0.1:3000"];
+// URLs de backend
+const BACKEND_BASES = ["http://localhost:3001", "http://127.0.0.1:3001"];
 const ENDPOINT_PATHS = ["/recetas", "/api/recetas", "/recipes"];
 
-
+// Normaliza los nombres de campos
 function normalize(arr = []) {
   return arr.map((r) => {
     const cat = (r.categoria || r.category || r.categoriaNombre || "").toString();
@@ -23,10 +24,7 @@ function normalize(arr = []) {
   });
 }
 
-/**
- * fetchFromBackend intenta varias combinaciones de base + endpoint.
- * Acepta un AbortSignal opcional para cancelar la petición.
- */
+// Fetch con varios intentos
 async function fetchFromBackend({ categoria = null, signal = null } = {}) {
   const tries = [];
   for (const base of BACKEND_BASES) {
@@ -52,11 +50,11 @@ async function fetchFromBackend({ categoria = null, signal = null } = {}) {
       if (Array.isArray(arr)) return arr;
     } catch (err) {
       if (err && err.name === "AbortError") throw err;
-      // continuar con el siguiente url si falla
     }
   }
 
-  throw new Error("No se pudo conectar con el backend (probadas varias URLs).");
+  // Si falla, devuelve arreglo vacío
+  return [];
 }
 
 export default function RecetasPage({ usuarioId = null }) {
@@ -66,109 +64,80 @@ export default function RecetasPage({ usuarioId = null }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  // loadAll soporta signal para abortar fetches en transiciones/cleanup
-  const loadAll = useCallback(
-    async (signal = null) => {
-      setLoading(true);
-      setError(null);
-      try {
-        const arr = await fetchFromBackend({ categoria: null, signal });
-        const normalized = normalize(arr);
-        setRecetas(normalized);
-        const cats = Array.from(new Set(normalized.map((r) => (r.categoria || "Sin categoría")))).filter(Boolean);
-        setCategorias(cats);
-      } catch (err) {
-        if (err && err.name === "AbortError") {
-          console.debug("loadAll abortada");
-          return;
-        }
-        setError("Error al cargar recetas. Revisá el backend.");
-        setRecetas([]);
-        setCategorias([]);
-      } finally {
-        setLoading(false);
-      }
-    },
-    [] // normalize está fuera; no es dependencia
-  );
+  const loadAll = useCallback(async (signal = null) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const arr = await fetchFromBackend({ categoria: null, signal });
+      const normalized = normalize(arr);
+      setRecetas(normalized);
 
-  // Wrapper sin signal para pasar a componentes hijos (FormularioReceta)
+      const cats = Array.from(new Set(normalized.map((r) => r.categoria || "Sin categoría"))).filter(Boolean);
+      setCategorias(cats);
+
+      if (normalized.length === 0) {
+        // Mock data si backend no responde
+        const mockRecetas = [
+          { id: 1, titulo: "Pan sin gluten", categoria: "Panadería" },
+          { id: 2, titulo: "Galletas de avena", categoria: "Postres" },
+        ];
+        setRecetas(mockRecetas);
+        setCategorias(["Panadería", "Postres"]);
+      }
+
+    } catch (err) {
+      setError("No se pudo cargar recetas. Revisá el backend.");
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   const reloadAll = useCallback(() => {
-    // llamado sin signal; loadAll maneja su propio estado
-    loadAll().catch((e) => {
-      // ya manejado internamente, pero evitamos warnings de promesas no manejadas
-      console.debug("reloadAll error (ya manejado en loadAll):", e?.message ?? e);
-    });
+    loadAll().catch(console.error);
   }, [loadAll]);
 
   useEffect(() => {
     const controller = new AbortController();
-    (async () => {
-      try {
-        await loadAll(controller.signal);
-      } catch (err) {
-        // err AbortError ya manejado en loadAll
-      }
-    })();
+    loadAll(controller.signal);
 
-    return () => {
-      controller.abort();
-    };
+    return () => controller.abort();
   }, [loadAll]);
 
   const handleCategoriaSelect = async (cat) => {
-    const same =
-      categoriaSeleccionada &&
-      cat &&
-      categoriaSeleccionada.toString().trim().toLowerCase() === cat.toString().trim().toLowerCase();
-    if (same || !cat) {
+    if (categoriaSeleccionada === cat || !cat) {
       setCategoriaSeleccionada(null);
-      // volvemos a cargar todas (sin signal)
       reloadAll();
       return;
     }
 
     setCategoriaSeleccionada(cat);
     setLoading(true);
-    setError(null);
 
-    const controller = new AbortController();
     try {
-      const arr = await fetchFromBackend({ categoria: cat, signal: controller.signal });
+      const arr = await fetchFromBackend({ categoria: cat });
       const normalized = normalize(arr);
       setRecetas(normalized);
-      setCategorias((prev) => {
-        const exists = prev.some(
-          (p) => (p || "").toString().trim().toLowerCase() === (cat || "").toString().trim().toLowerCase()
-        );
-        return exists ? prev : [cat, ...prev];
-      });
     } catch (err) {
-      if (err && err.name === "AbortError") {
-        console.debug("handleCategoriaSelect abortada");
-        return;
-      }
       setRecetas([]);
+      console.error(err);
     } finally {
       setLoading(false);
     }
   };
 
-  function handleRecetaAgregada(nuevaReceta) {
+  const handleRecetaAgregada = (nuevaReceta) => {
     if (!nuevaReceta) return;
     const cat = nuevaReceta.categoria || nuevaReceta.category || "";
     const normalized = { ...nuevaReceta, titulo: nuevaReceta.titulo || nuevaReceta.title || "", categoria: cat };
     setRecetas((prev) => [normalized, ...prev]);
-    if (
-      cat &&
-      !categorias.map((c) => c.toString().trim().toLowerCase()).includes(cat.toString().trim().toLowerCase())
-    ) {
+    if (cat && !categorias.includes(cat)) {
       setCategorias((prev) => [cat, ...prev]);
     }
-  }
+  };
 
   return (
-    <div className="menu-horizontal">
+    <div className="recetas-contenedor">
       <MenuHorizontal />
 
       <main className="main-content">
@@ -190,13 +159,11 @@ export default function RecetasPage({ usuarioId = null }) {
           {loading && <p>Cargando recetas...</p>}
           {error && <p style={{ color: "red" }}>{error}</p>}
 
-          {/* ListaReceta ahora contiene toda la UI de las tarjetas */}
           <ListaReceta recetas={recetas} usuarioId={usuarioId} cargando={loading} />
         </section>
 
         <section>
           <h2>Agregar receta</h2>
-          {/* Pasamos reloadAll (wrapper) para que el formulario pueda pedir recarga sin pasar signal) */}
           <FormularioReceta usuarioId={usuarioId} onRecetaAgregada={handleRecetaAgregada} onRecetaGuardada={reloadAll} />
         </section>
 
@@ -207,10 +174,8 @@ export default function RecetasPage({ usuarioId = null }) {
         </section>
 
         <ModalContacto />
-
-        <Fotter />
+        <Footer />
       </main>
     </div>
   );
 }
-

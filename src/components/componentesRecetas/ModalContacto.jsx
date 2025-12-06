@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import styles from "./ModalContacto.module.css";
 import Swal from "sweetalert2";
 
-export default function ContactModal() {
+export default function ModalContacto() {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ nombre: "", email: "", mensaje: "" });
 
@@ -26,30 +26,42 @@ export default function ContactModal() {
       text: `Gracias ${form.nombre}, te responderemos pronto.`,
     });
 
+    // Limpiar formulario y cerrar modal
     setForm({ nombre: "", email: "", mensaje: "" });
     setOpen(false);
   };
 
   return (
     <>
+      {/* Botón para abrir modal */}
       <button className={styles.contactoBtn} onClick={() => setOpen(true)}>
         📩 Contacto
       </button>
 
+      {/* Modal */}
       {open && (
-        <div className={styles.modalOverlay} onClick={() => setOpen(false)}>
+        <div
+          className={styles.modalOverlay}
+          onClick={() => setOpen(false)}
+        >
           <div
             className={styles.modalContainer}
-            onClick={(e) => e.stopPropagation()} // evita que se cierre al hacer click dentro
+            onClick={(e) => e.stopPropagation()} // evita cerrar al hacer click dentro
           >
-            <button className={styles.closeBtn} onClick={() => setOpen(false)}>
+            {/* Botón cerrar */}
+            <button
+              className={styles.closeBtn}
+              onClick={() => setOpen(false)}
+            >
               ✖
             </button>
+
             <h2>¡Hablemos!</h2>
             <p className={styles.subtitle}>
               Completá el formulario y te responderemos lo antes posible.
             </p>
 
+            {/* Formulario */}
             <input
               type="text"
               name="nombre"
@@ -71,7 +83,10 @@ export default function ContactModal() {
               onChange={handleChange}
               rows="5"
             />
-            <button className={styles.submitBtn} onClick={handleSubmit}>
+            <button
+              className={styles.submitBtn}
+              onClick={handleSubmit}
+            >
               Enviar mensaje
             </button>
           </div>

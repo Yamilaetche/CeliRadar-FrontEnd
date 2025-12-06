@@ -1,0 +1,164 @@
+/* ================================
+   ESTRUCTURA GENERAL DE INICIO
+================================ */
+
+.contenedor {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  width: 100%;
+}
+
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 50px;
+  padding: 20px 20px 60px 20px;
+  align-items: stretch;
+  text-align: center;
+}
+
+/* ================================
+   MODAL + OVERLAY
+================================ */
+
+/* Fondo oscuro detrás del modal */
+.overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 900;
+  animation: fadeIn 0.3s ease;
+}
+
+/* Caja del modal */
+.modal {
+  background: var(--gris-claro);
+  padding: 35px;
+  border-radius: 15px;
+  width: 90%;
+  max-width: 420px;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.25);
+  animation: popIn 0.25s ease-out;
+  position: relative;
+}
+
+/* Botón de cierre (X) */
+.modal .cerrar-modal {
+  position: absolute;
+  top: 12px;
+  right: 15px;
+  background: transparent;
+  border: none;
+  font-size: 1.6rem;
+  cursor: pointer;
+  color: var(--texto);
+  transition: 0.2s ease;
+}
+
+.modal .cerrar-modal:hover {
+  transform: scale(1.15);
+  color: var(--verde-principal);
+}
+
+/* Animaciones */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes popIn {
+  from { transform: scale(0.85); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+/* ================================
+   FORMULARIOS (Dentro del modal)
+================================ */
+
+.form-container {
+  width: 100%;
+  text-align: center;
+}
+
+.form-container h2 {
+  margin-bottom: 25px;
+  font-size: 1.8rem;
+  font-weight: bold;
+  color: var(--verde-oscuro);
+}
+
+/* LABELS */
+.form-container label {
+  display: block;
+  text-align: left;
+  margin: 10px 0 5px;
+  font-weight: 600;
+}
+
+/* INPUTS */
+.form-container input {
+  width: 100%;
+  padding: 12px;
+  margin-bottom: 15px;
+  border-radius: 10px;
+  border: 2px solid var(--verde-principal);
+  outline: none;
+  font-size: 1rem;
+  background: var(--blanco);
+  color: var(--texto);
+  transition: 0.2s ease;
+}
+
+.form-container input:focus {
+  border-color: var(--verde-oscuro);
+  box-shadow: 0 0 4px var(--verde-principal);
+}
+
+/* BOTÓN PRINCIPAL */
+.btn-form,
+.form-container button {
+  width: 100%;
+  padding: 12px;
+  margin-top: 10px;
+  background: var(--verde-principal);
+  color: var(--blanco);
+  font-size: 1.1rem;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: bold;
+  transition: background 0.2s ease, transform 0.1s ease;
+}
+
+.btn-form:hover,
+.form-container button:hover {
+  background: var(--verde-oscuro);
+}
+
+.btn-form:active,
+.form-container button:active {
+  transform: scale(0.98);
+}
+
+/* ================================
+   RESPONSIVE
+================================ */
+
+@media (max-width: 480px) {
+  .modal {
+    padding: 25px;
+  }
+
+  .main {
+    gap: 40px;
+    padding: 15px 15px 50px 15px;
+  }
+}

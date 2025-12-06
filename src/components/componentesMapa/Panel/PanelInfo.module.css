@@ -1,24 +1,97 @@
+.panel-info {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 90%;
+  max-width: 500px;     /* 🔥 más ancho */
+  max-height: 65vh;     /* 🔥 más bajo para no chocar contra el footer */
+  background: white;
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 0 20px rgba(0,0,0,0.3);
+  overflow-y: auto;      /* 🔥 el scroll queda solo adentro del modal */
+  padding: 20px;
+  z-index: 9999;         /* 🔥 garantizar que quede encima de todo */
+}
+
+
+/* Títulos */
+.panel-info h3 {
+  margin: 0;
+  font-size: 1.4rem;
+  color: var(--verde-oscuro);
+}
+
+.panel-info p {
+  margin: 0;
+  color: #444;
+  font-size: 0.95rem;
+}
+
+/* Galería */
 .galeria {
-  display: flex;
-  overflow-x: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
   gap: 10px;
-  padding: 10px 0;
+  margin-top: 10px;
 }
 
 .galeriaImg {
-  height: 120px;
-  width: auto;
-  border-radius: 8px;
+  width: 100%;
+  height: 90px;
   object-fit: cover;
-  flex-shrink: 0;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  border-radius: 8px;
+  border: 1px solid #ddd;
+  transition: transform 0.2s ease, filter 0.2s ease;
 }
 
-.galeria::-webkit-scrollbar {
-  height: 6px;
+.galeriaImg:hover {
+  transform: scale(1.03);
+  filter: brightness(1.1);
 }
 
-.galeria::-webkit-scrollbar-thumb {
-  background: #7cb482;
-  border-radius: 4px;
+/* Scroll bonito */
+.panel-info::-webkit-scrollbar {
+  width: 8px;
+}
+
+.panel-info::-webkit-scrollbar-thumb {
+  background: var(--verde-suave);
+  border-radius: 5px;
+}
+
+.panel-info::-webkit-scrollbar-track {
+  background: #f0f0f0;
+}
+.cerrar {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: transparent;
+  border: none;
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+/* RESPONSIVE (modal estilo mobile) */
+@media (max-width: 768px) {
+  .panel-info {
+    width: 100%;
+    height: calc(100vh - 60px);
+    max-height: calc(100vh - 60px);
+    overflow-y: auto;
+    border-left: none;
+    border-top: 3px solid var(--verde-suave);
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 99999;
+    box-shadow: 0 -3px 10px rgba(0,0,0,0.15);
+    border-radius: 12px 12px 0 0;
+  }
+
+  .galeriaImg {
+    height: 120px;
+  }
 }

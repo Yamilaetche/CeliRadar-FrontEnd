@@ -13,8 +13,15 @@ export default function ImagenesLugar({ lugarId }) {
   return (
     <div>
       {imagenes.map((img, index) => (
-        <img key={index} src={img.imagen} alt="Lugar" width="150" style={{ margin: '5px' }} />
+        <img 
+          key={index} 
+          src={img.ruta_imagen} 
+          alt="Lugar" 
+          width="150" 
+          style={{ margin: '5px' }} 
+        />
       ))}
     </div>
   );
 }
+

@@ -1,4 +1,4 @@
-<<<<<<< HEAD
+
 @import "../../styles/general.css";
 
 
@@ -148,8 +148,7 @@
   .recipeList {
     grid-template-columns: repeat(2, 1fr);
   }
-=======
-@import '../styles/general.css';
+
 
 .recipeList {
   display: flex;
@@ -201,5 +200,6 @@
   padding: 15px;
   border-radius: 8px;
   margin-top: 20px;
->>>>>>> yamila-dev
+
+}
 }

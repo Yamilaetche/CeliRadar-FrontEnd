@@ -1,9 +1,5 @@
-<<<<<<< HEAD
-@import "../../styles/general.css";
 
-=======
-@import '../styles/general.css';
->>>>>>> yamila-dev
+@import "../../styles/general.css";
 
 .consejosSection {
   padding: 30px 15px;
