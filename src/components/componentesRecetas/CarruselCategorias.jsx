@@ -3,6 +3,7 @@ import PropTypes from "prop-types";
 import Swal from "sweetalert2";
 import styles from "./CarruselCategorias.module.css";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { API_URL } from "../../config"; // unificado con config.js
 
 const DEFAULT_AUTOPLAY_MS = 4000;
 const CATS_ENDPOINTS = ["/categorias", "/api/categorias", "/categories", "/api/categories"];
@@ -27,12 +28,10 @@ export default function CarruselCategorias({
   categoriaSeleccionada = null,
   onSelect = null,
   setCategoria = null,
-  apiBase = undefined, 
+  apiBase = null,
   autoplayMs = DEFAULT_AUTOPLAY_MS,
 }) {
-  const [categorias, setCategorias] = useState(
-    Array.isArray(categoriasProp) ? categoriasProp : []
-  );
+  const [categorias, setCategorias] = useState(Array.isArray(categoriasProp) ? categoriasProp : []);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [index, setIndex] = useState(0);
@@ -40,10 +39,7 @@ export default function CarruselCategorias({
   const fetchedRef = useRef(false);
   const autoplayRef = useRef(null);
 
-  const API_BASE = (apiBase || "https://celiradar-backend.onrender.com" || "http://localhost:3001").replace(
-    /\/$/,
-    ""
-  );
+  const API_BASE = (apiBase || API_URL).replace(/\/$/, "");
 
   function normalizeList(list) {
     return (list || [])
@@ -60,7 +56,6 @@ export default function CarruselCategorias({
       .filter(Boolean);
   }
 
- 
   function filterValid(list) {
     return (list || []).filter((c) => {
       const n = (c?.nombre ?? "").toString().trim().toLowerCase();
@@ -81,6 +76,7 @@ export default function CarruselCategorias({
       setCategorias(filterValid(normalizeList(categoriasProp)));
       return;
     }
+
     let mounted = true;
     const controller = new AbortController();
 
@@ -88,22 +84,21 @@ export default function CarruselCategorias({
       if (fetchedRef.current) return;
       setLoading(true);
       setError(null);
+
       try {
         let resp = null;
-        for (const p of CATS_ENDPOINTS) {
+        for (const ep of CATS_ENDPOINTS) {
           try {
-            const r = await fetch(`${API_BASE}${p}`, {
+            const r = await fetch(`${API_BASE}${ep}`, {
               signal: controller.signal,
               credentials: "include",
             });
             if (!r || !r.ok) continue;
-            const data = await r.json();
-            resp = data;
+            resp = await r.json();
             break;
           } catch (err) {
             if (err.name === "AbortError") throw err;
-            // intenta siguiente endpoint
-            continue;
+            continue; // siguiente endpoint
           }
         }
 
@@ -143,12 +138,10 @@ export default function CarruselCategorias({
     }
 
     loadCats();
-
     return () => {
       mounted = false;
       controller.abort();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [categoriasProp, apiBase, API_BASE]);
 
   useEffect(() => {
@@ -159,10 +152,7 @@ export default function CarruselCategorias({
     }
     if (autoplayRef.current) clearInterval(autoplayRef.current);
     autoplayRef.current = setInterval(() => {
-      setIndex((prev) => {
-        if (!categorias || categorias.length <= 1) return 0;
-        return (prev + 1) % categorias.length;
-      });
+      setIndex((prev) => (categorias.length > 1 ? (prev + 1) % categorias.length : 0));
     }, autoplayMs);
     return () => {
       if (autoplayRef.current) clearInterval(autoplayRef.current);
@@ -170,25 +160,17 @@ export default function CarruselCategorias({
     };
   }, [paused, categorias, autoplayMs]);
 
-  const prev = () => {
-    setIndex((i) => {
-      if (!categorias || categorias.length === 0) return 0;
-      return (i - 1 + categorias.length) % categorias.length;
-    });
-  };
-
-  const next = () => {
-    setIndex((i) => {
-      if (!categorias || categorias.length === 0) return 0;
-      return (i + 1) % categorias.length;
-    });
-  };
-
+  const prev = () => setIndex((i) => (categorias.length ? (i - 1 + categorias.length) % categorias.length : 0));
+  const next = () => setIndex((i) => (categorias.length ? (i + 1) % categorias.length : 0));
   const handleClick = (cat) => {
     if (typeof onSelect === "function") return onSelect(cat);
     if (typeof setCategoria === "function") return setCategoria(cat);
     console.warn("Carrusel: no hay onSelect ni setCategoria pasados");
   };
+  const isSelected = (catName) =>
+    categoriaSeleccionada
+      ? categoriaSeleccionada.toString().trim().toLowerCase() === (catName || "").toString().trim().toLowerCase()
+      : false;
 
   const visibleCount = categorias.length >= 2 ? 2 : 1;
   const visible = [];
@@ -197,18 +179,9 @@ export default function CarruselCategorias({
     visible.push(categorias[idx]);
   }
 
-  const isSelected = (catName) => {
-    if (!categoriaSeleccionada) return false;
-    return (
-      categoriaSeleccionada.toString().trim().toLowerCase() ===
-      (catName || "").toString().trim().toLowerCase()
-    );
-  };
-
   if (loading) return <p className={styles.loading}>Cargando categorías...</p>;
   if (error) return <p className={styles.error}>{error}</p>;
-  if (!Array.isArray(categorias) || categorias.length === 0)
-    return <p className={styles.empty}>Sin categorías</p>;
+  if (!Array.isArray(categorias) || categorias.length === 0) return <p className={styles.empty}>Sin categorías</p>;
 
   return (
     <div
@@ -216,11 +189,7 @@ export default function CarruselCategorias({
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
-      <button
-        className={`${styles.arrow} ${styles.arrowLeft}`}
-        onClick={prev}
-        aria-label="Anterior"
-      >
+      <button className={`${styles.arrow} ${styles.arrowLeft}`} onClick={prev} aria-label="Anterior">
         <ChevronLeft size={28} />
       </button>
 
@@ -232,9 +201,7 @@ export default function CarruselCategorias({
           return (
             <div className={styles.cardWrapper} key={key}>
               <button
-                className={`${styles.card} ${
-                  isSelected(nombre) ? styles.selectedCard : ""
-                }`}
+                className={`${styles.card} ${isSelected(nombre) ? styles.selectedCard : ""}`}
                 onClick={() => handleClick(nombre)}
                 title={nombre}
                 aria-pressed={isSelected(nombre)}
@@ -245,7 +212,6 @@ export default function CarruselCategorias({
                     alt={nombre}
                     className={styles.image}
                     onError={(e) => {
-                      
                       e.target.style.display = "none";
                     }}
                   />
@@ -257,11 +223,7 @@ export default function CarruselCategorias({
         })}
       </div>
 
-      <button
-        className={`${styles.arrow} ${styles.arrowRight}`}
-        onClick={next}
-        aria-label="Siguiente"
-      >
+      <button className={`${styles.arrow} ${styles.arrowRight}`} onClick={next} aria-label="Siguiente">
         <ChevronRight size={28} />
       </button>
     </div>
@@ -276,10 +238,6 @@ CarruselCategorias.propTypes = {
   apiBase: PropTypes.string,
   autoplayMs: PropTypes.number,
 };
-
-
-
-
 
 
 

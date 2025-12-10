@@ -63,7 +63,7 @@ export default function MenuHorizontal({ irARecetas }) {
       {/* LOGO DERECHA */}
       <div className={styles.logoContenedor}>
         <img
-          src="../img/Logo.png"
+          src="/img/Logo.png"
           alt="Logo CeliRadar"
           className={styles.logoImg}
         />

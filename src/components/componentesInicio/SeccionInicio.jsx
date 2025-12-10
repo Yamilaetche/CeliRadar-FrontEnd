@@ -16,7 +16,7 @@ export default function SeccionInicio() {
       {/* LOGO */}
       <div className={styles.logoContainer}>
         <img
-          src="../img/Logo.png"
+          src="/img/Logo.png"
           alt="Logo CeliRadar"
           className={styles.logo}
         />
@@ -25,7 +25,7 @@ export default function SeccionInicio() {
       {/* IMAGEN DE MAPA + BOTÓN */}
       <div className={styles.mapaContainer}>
         <img
-          src="../img/Mapa-Inicio.png"
+          src="/img/Mapa-Inicio.png"
           alt="Mapa CeliRadar"
           className={styles.mapa}
         />

@@ -1,8 +1,7 @@
-import { API_URL } from './config.js';
+const hostname = typeof window !== "undefined" ? window.location.hostname : "";
 
-const res = await fetch(`${API_URL}/usuarios/login`, {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ email, password }),
-});
-const data = await res.json();
+export const API_URL =
+  hostname === "localhost" || hostname === "127.0.0.1"
+    ? "http://localhost:3001" // backend local
+    : "https://celiradar-backend.onrender.com"; // backend en Render
+

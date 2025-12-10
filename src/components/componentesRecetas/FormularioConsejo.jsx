@@ -2,50 +2,37 @@ import React, { useState } from "react";
 import PropTypes from "prop-types";
 import Swal from "sweetalert2";
 import styles from "./FormularioConsejo.module.css";
+import { API_URL } from "../../config"; // unificado con config.js
 
 async function tryCreateConsejo(payload, apiBase = null) {
-  const envBase = "https://celiradar-backend.onrender.com";
-  const fallback = "http://localhost:3001";
-
-  // candidatas ordenadas (sin slash final)
-  const candidates = [
-    ...(apiBase ? [apiBase.replace(/\/$/, "")] : []),
-    ...(envBase ? [envBase.replace(/\/$/, "")] : []),
-    fallback,
-  ];
-
+  const baseUrl = (apiBase || API_URL).replace(/\/$/, "");
   const endpoints = ["/consejos", "/api/consejos", "/tips", "/api/tips"];
   let lastErr = null;
 
-  for (const base of candidates) {
-    for (const ep of endpoints) {
-      const url = `${base}${ep}`;
+  for (const ep of endpoints) {
+    const url = `${baseUrl}${ep}`;
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(payload),
+      });
+
+      const text = await res.text().catch(() => "");
+      let body;
       try {
-        const res = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
-          body: JSON.stringify(payload),
-        });
-
-        const text = await res.text().catch(() => "");
-        let body;
-        try {
-          body = text ? JSON.parse(text) : null;
-        } catch {
-          body = text;
-        }
-
-        if (res.ok) {
-          return { url, body };
-        } else {
-          const msg = (body && (body.message || body.error)) || `HTTP ${res.status}`;
-          lastErr = new Error(`No-ok ${url} -> ${msg}`);
-        }
-      } catch (err) {
-        lastErr = err;
-        continue; // probar siguiente endpoint
+        body = text ? JSON.parse(text) : {};
+      } catch {
+        body = text;
       }
+
+      if (res.ok) return { url, body };
+      const msg = (body && (body.message || body.error)) || `HTTP ${res.status}`;
+      lastErr = new Error(`No-ok ${url} -> ${msg}`);
+    } catch (err) {
+      lastErr = err;
+      continue;
     }
   }
 
@@ -70,35 +57,25 @@ export default function FormularioConsejo({ setConsejos = null, apiBase = null, 
       return;
     }
 
-    // preparar payload e incluir info del usuario si viene
-    const payloadBase = {
+    const payload = {
       titulo: titulo?.trim() || "Consejo de usuario",
       texto: texto.trim(),
     };
 
     if (usuario && typeof usuario === "object") {
-      payloadBase.usuarioId = usuario.id ?? usuario._id ?? null;
-      payloadBase.nombreUsuario = usuario.nombre ?? usuario.name ?? usuario.email ?? null;
-      payloadBase.emailUsuario = usuario.email ?? null;
+      payload.usuarioId = usuario.id ?? usuario._id ?? null;
+      payload.nombreUsuario = usuario.nombre ?? usuario.name ?? usuario.email ?? null;
+      payload.emailUsuario = usuario.email ?? null;
     }
 
     setLoading(true);
     try {
-      // intenta crear en backend; created: { url, body }
-      const created = await tryCreateConsejo(payloadBase, apiBase);
-      const body = created?.body ?? created ?? null;
+      const created = await tryCreateConsejo(payload, apiBase);
+      const body = created?.body ?? created ?? {};
+      const serverObj = typeof body === "object" ? body : payload;
+      serverObj.__createdFromServer = true;
 
-      // Si el backend devolvió un objeto, lo usamos tal cual y lo marcamos como creado por el servidor
-      const serverObj = body && typeof body === "object" ? body : payloadBase;
-      try {
-        serverObj.__createdFromServer = true;
-      } catch {}
-
-      // Determinar el autor final: preferir lo que devuelva el servidor (prop 'autor', 'usuario', 'user'),
-     
-      const autorFromServer =
-        serverObj?.autor ?? serverObj?.usuario ?? serverObj?.user ?? null;
-
+      const autorFromServer = serverObj?.autor ?? serverObj?.usuario ?? serverObj?.user ?? null;
       const autorFinal =
         autorFromServer && typeof autorFromServer === "object"
           ? {
@@ -110,10 +87,7 @@ export default function FormularioConsejo({ setConsejos = null, apiBase = null, 
                 autorFromServer?.email ??
                 null,
               email:
-                autorFromServer?.email ??
-                autorFromServer?.correo ??
-                autorFromServer?.emailUsuario ??
-                null,
+                autorFromServer?.email ?? autorFromServer?.correo ?? autorFromServer?.emailUsuario ?? null,
               raw: autorFromServer,
             }
           : usuario
@@ -124,29 +98,20 @@ export default function FormularioConsejo({ setConsejos = null, apiBase = null, 
             }
           : null;
 
-      // Construimos forma consistente para setConsejos 
       const consejoFinal = {
-        id:
-          serverObj?.id_consejo ??
-          serverObj?._id ??
-          serverObj?.id ??
-          Date.now(),
-        titulo: serverObj?.titulo ?? payloadBase.titulo,
-        texto: serverObj?.texto ?? payloadBase.texto,
+        id: serverObj?.id_consejo ?? serverObj?._id ?? serverObj?.id ?? Date.now(),
+        titulo: serverObj?.titulo ?? payload.titulo,
+        texto: serverObj?.texto ?? payload.texto,
         autor: autorFinal,
         raw: serverObj,
       };
 
-      // Si el padre nos pasó setConsejos lo usamos (levantar estado)
       if (typeof setConsejos === "function") {
         setConsejos((prev = []) => [...prev, consejoFinal]);
       }
 
-      // Siempre despachamos evento global con el objeto devuelto por el servidor
-      // Incluir autorFinal en el event detail para que listeners lo reciban consistente
-      const eventDetail = { ...serverObj, autor: autorFinal };
       window.dispatchEvent(
-        new CustomEvent("celiradar.consejoCreado", { detail: eventDetail })
+        new CustomEvent("celiradar.consejoCreado", { detail: { ...serverObj, autor: autorFinal } })
       );
 
       await Swal.fire({
@@ -198,8 +163,5 @@ export default function FormularioConsejo({ setConsejos = null, apiBase = null, 
 FormularioConsejo.propTypes = {
   setConsejos: PropTypes.func,
   apiBase: PropTypes.string,
-  usuario: PropTypes.object, 
+  usuario: PropTypes.object,
 };
-
-
-

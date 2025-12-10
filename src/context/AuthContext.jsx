@@ -3,9 +3,10 @@ import { createContext, useContext, useState } from "react";
 const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
-  const [usuario, setUsuario] = useState(
-    JSON.parse(localStorage.getItem("usuario")) || null
-  );
+  // Protegemos JSON.parse para que nunca reciba undefined
+  const usuarioRaw = localStorage.getItem("usuario");
+  const [usuario, setUsuario] = useState(usuarioRaw ? JSON.parse(usuarioRaw) : null);
+
   const [token, setToken] = useState(localStorage.getItem("token") || null);
 
   // URL automática según entorno
@@ -18,31 +19,34 @@ export const AuthProvider = ({ children }) => {
   const iniciarSesion = async (email, password) => {
     try {
       const res = await fetch(`${API_URL}/usuarios/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
       });
 
-      let data;
-      try {
-        data = await res.json();
-      } catch {
-        data = { message: "Respuesta inválida del servidor" };
+      if (!res.ok) {
+        const text = await res.text(); // Para ver qué devuelve realmente
+        console.error("Error en login:", text);
+        throw new Error(`HTTP ${res.status}`);
       }
 
-      if (!res.ok) throw new Error(data.message || "Error al iniciar sesión");
+      const data = await res.json(); // Solo si res.ok
+      console.log("Login OK:", data);
 
-      setUsuario(data.usuario);
-      setToken(data.token);
+      // Guardar usuario y token en localStorage si querés
+      if (data.usuario) {
+        setUsuario(data.usuario);
+        localStorage.setItem("usuario", JSON.stringify(data.usuario));
+      }
+      if (data.token) {
+        setToken(data.token);
+        localStorage.setItem("token", data.token);
+      }
 
-      localStorage.setItem("usuario", JSON.stringify(data.usuario));
-      localStorage.setItem("token", data.token);
+      return data;
 
-      return data.usuario;
     } catch (error) {
-      if (error.message === "Failed to fetch") {
-        throw new Error("No se pudo conectar al servidor.");
-      }
+      console.error("Error en iniciarSesion:", error);
       throw error;
     }
   };
