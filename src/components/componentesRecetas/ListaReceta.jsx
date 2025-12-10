@@ -1,99 +1,207 @@
-
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
+import Swal from "sweetalert2";
 import styles from "./ListaReceta.module.css";
 
-const RECETAS_PATHS = ["/recetas", "/api/recetas", "/recipes"];
+/* ---------------- configuración de endpoints ---------------- */
+const ENDPOINT_PATHS = ["/recetas", "/api/recetas", "/recipes"];
 
+/* ---------------- utilidades de normalización / id ---------------- */
 function safeId(obj = {}) {
-  return (
-    obj?.id_receta ??
-    obj?.id ??
-    obj?._id ??
-    (obj?.receta && (obj.receta.id_receta ?? obj.receta.id ?? obj.receta._id)) ??
-    null
-  );
+  if (!obj) return null;
+  const rec = obj.receta ?? obj;
+  return rec?.id_receta ?? rec?.id ?? rec?._id ?? null;
 }
-
+function detectId(obj = {}) {
+  if (!obj) return null;
+  if (typeof obj === "string" || typeof obj === "number") return String(obj);
+  return String(safeId(obj) ?? "");
+}
 function normalizeOne(r = {}) {
-  const rec = r.receta ?? r;
+  const rec = r?.receta ?? r ?? {};
   return {
-    id: String(safeId(rec) ?? Math.random().toString(36).slice(2)),
+    id: String(safeId(r) ?? Math.random().toString(36).slice(2)),
     titulo: rec.titulo ?? rec.title ?? rec.nombre ?? "Receta sin título",
     categoria: (rec.categoria ?? rec.category ?? "")?.toString() ?? "",
-    ingredientes: rec.ingredientes ?? rec.ingredients ?? rec.ingredientesText ?? "",
+    ingredientes:
+      rec.ingredientes ??
+      rec.ingredients ??
+      rec.ingredientesText ??
+      "",
     pasos: rec.pasos ?? rec.steps ?? rec.instrucciones ?? "",
     raw: rec,
   };
 }
-
 function normalizeArray(arr = []) {
   if (!Array.isArray(arr)) return [];
   return arr.map(normalizeOne);
 }
 
-// ---------------------- ListaReceta (export default) ----------------------
+/* ---------------- obtener nombre del autor / uploader ---------------- */
+function getUploaderName(raw = {}) {
+  if (!raw) return null;
+
+  const candidates = [
+    raw.usuario,
+    raw.user,
+    raw.autor,
+    raw.author,
+    raw.uploader,
+    raw.createdBy,
+    raw.creador,
+    raw.owner,
+  ];
+
+  for (const c of candidates) {
+    if (!c) continue;
+    if (typeof c === "string" && c.trim() !== "") return c.trim();
+    if (typeof c === "object") {
+      const nameFields = [
+        "nombre",
+        "name",
+        "username",
+        "user",
+        "displayName",
+        "fullName",
+        "nombreCompleto",
+        "email",
+      ];
+      for (const f of nameFields) {
+        if (typeof c[f] === "string" && c[f].trim() !== "") return c[f].trim();
+      }
+    }
+  }
+
+  const otherFields = [
+    raw.nombre_usuario,
+    raw.nombreUsuario,
+    raw.autorNombre,
+    raw.autor_nombre,
+    raw.nombreAutor,
+  ];
+  for (const v of otherFields) {
+    if (typeof v === "string" && v.trim() !== "") return v.trim();
+  }
+
+  return null;
+}
+
+/* ---------------- construir lista de URLs a intentar para una operación ---------------- */
+function buildUrlsFor(base, id = null) {
+  const baseNoSlash = base.replace(/\/$/, "");
+  const urls = [];
+  for (const ep of ENDPOINT_PATHS) {
+    const root = `${baseNoSlash}${ep}`;
+    urls.push(root);
+    if (id) {
+      urls.push(`${root}/${id}`);
+      urls.push(`${root}/id/${id}`);
+    }
+  }
+  return urls;
+}
+
+/* ---------------- intentar eliminar por id (usa apiBase o env) ---------------- */
+async function tryDeleteById(id, apiBase = null) {
+  if (!id) throw new Error("No id");
+  const envBase = import.meta.env?.VITE_API_URL;
+  const fallback = "http://localhost:3001";
+  const bases = [
+    ...(apiBase ? [apiBase.replace(/\/$/, "")] : []),
+    ...(envBase ? [envBase.replace(/\/$/, "")] : []),
+    fallback,
+  ];
+
+  let lastErr = null;
+  for (const b of bases) {
+    const urls = buildUrlsFor(b, id);
+    for (const url of urls) {
+      try {
+        const res = await fetch(url, { method: "DELETE", credentials: "include" });
+        if (res && (res.ok || res.status === 204 || res.status === 202)) {
+          return true;
+        }
+      } catch (err) {
+        lastErr = err;
+        // continuar intentando
+      }
+    }
+  }
+  throw lastErr ?? new Error("No se pudo eliminar la receta (revisá backend).");
+}
+
+/* ---------------- componente principal ---------------- */
 export default function ListaReceta({
   recetas: recetasProp = null,
-  usuarioId = null,
-  apiBase = "http://localhost:3001",
+  apiBase = null,
+  cargando: cargandoProp = false,
+  onRecetasChanged = null,
 }) {
   const [recetasInternas, setRecetasInternas] = useState(() =>
-    normalizeArray(recetasProp ?? [])
+    normalizeArray(Array.isArray(recetasProp) ? recetasProp : [])
   );
   const [loading, setLoading] = useState(false);
+  const [loadingId, setLoadingId] = useState(null);
   const [error, setError] = useState(null);
-  const [favoritos, setFavoritos] = useState([]);
-  const [busyIds, setBusyIds] = useState({});
 
   const mountedRef = useRef(true);
   useEffect(() => {
     mountedRef.current = true;
-    return () => (mountedRef.current = false);
+    return () => {
+      mountedRef.current = false;
+    };
   }, []);
 
   const usingProp = Array.isArray(recetasProp);
 
-  // Actualizar recetas si vienen por props
   useEffect(() => {
-    if (usingProp) setRecetasInternas(normalizeArray(recetasProp));
+    if (usingProp) {
+      setRecetasInternas(normalizeArray(recetasProp));
+    }
   }, [recetasProp, usingProp]);
 
-  // Cargar recetas desde API si no vienen por props
   useEffect(() => {
     if (usingProp) return;
 
-    const controller = new AbortController();
-    let did = false;
+    let controller = new AbortController();
 
     (async () => {
       setLoading(true);
       setError(null);
-      const base = apiBase.replace(/\/$/, "");
-      const urls = RECETAS_PATHS.map((p) => `${base}${p}`);
+      const envBase = "https://celiradar-backend.onrender.com";
+      const fallback = "http://localhost:3001";
+      const basesToTry = [
+        ...(apiBase ? [apiBase.replace(/\/$/, "")] : []),
+        ...(envBase ? [envBase.replace(/\/$/, "")] : []),
+        fallback,
+      ];
 
-      for (const url of urls) {
-        try {
-          const res = await fetch(url, { signal: controller.signal });
-          if (!res || !res.ok) continue;
+      let did = false;
 
-          const data = await res.json();
-          const arr = Array.isArray(data)
-            ? data
-            : Array.isArray(data.recetas)
-            ? data.recetas
-            : Array.isArray(data.data)
-            ? data.data
-            : [];
+      outer: for (const baseRaw of basesToTry) {
+        for (const ep of ENDPOINT_PATHS) {
+          const url = `${baseRaw.replace(/\/$/, "")}${ep}`;
+          try {
+            const res = await fetch(url, { signal: controller.signal, credentials: "include" });
+            if (!res || !res.ok) continue;
+            const data = await res.json();
+            const arr =
+              Array.isArray(data)
+                ? data
+                : Array.isArray(data.recetas)
+                ? data.recetas
+                : Array.isArray(data.data)
+                ? data.data
+                : [];
 
-          if (!mountedRef.current) return;
-
-          setRecetasInternas(normalizeArray(arr));
-          did = true;
-          break;
-        } catch (err) {
-          if (err.name === "AbortError") return;
-          continue;
+            if (!mountedRef.current) return;
+            setRecetasInternas(normalizeArray(arr));
+            did = true;
+            break outer;
+          } catch (err) {
+            if (err.name === "AbortError") return;
+            continue;
+          }
         }
       }
 
@@ -107,112 +215,141 @@ export default function ListaReceta({
     return () => controller.abort();
   }, [apiBase, usingProp]);
 
-  // Cargar favoritos del usuario
-  useEffect(() => {
-    if (!usuarioId) {
-      setFavoritos([]);
+  /* ---------------- BORRAR RECETA con SweetAlert ---------------- */
+  const handleDelete = async (rec) => {
+    setError(null);
+    const id = detectId(rec) || detectId(rec?.raw);
+
+    if (!id) {
+      await Swal.fire({
+        icon: "error",
+        title: "Error",
+        text: "No se encontró el ID de la receta.",
+      });
       return;
     }
 
-    const controller = new AbortController();
-    (async () => {
-      try {
-        const res = await fetch(`${apiBase.replace(/\/$/, "")}/favoritos/${usuarioId}`, {
-          signal: controller.signal,
-        });
+    const confirm = await Swal.fire({
+      title: "¿Borrar receta?",
+      text: "Esta acción no se puede deshacer.",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Sí, borrar",
+      cancelButtonText: "Cancelar",
+      confirmButtonColor: "#d33",
+    });
 
-        if (!res.ok) {
-          setFavoritos([]);
-          return;
-        }
+    if (!confirm.isConfirmed) return;
 
-        const data = await res.json();
-        const ids = Array.isArray(data)
-          ? data
-              .map((x) => {
-                if (typeof x === "string" || typeof x === "number") return String(x);
-                if (x.receta) return String(safeId(x.receta));
-                return String(x.recetaId ?? x.id_receta ?? x.id ?? x._id ?? "");
-              })
-              .filter(Boolean)
-          : [];
-
-        if (mountedRef.current) setFavoritos(ids);
-      } catch (err) {
-        if (err.name === "AbortError") return;
-        console.error("Error cargando favoritos:", err);
-        if (mountedRef.current) setFavoritos([]);
-      }
-    })();
-
-    return () => controller.abort();
-  }, [usuarioId, apiBase]);
-
-  const isFavorited = (id) => favoritos.includes(String(id));
-
-  async function toggleFavorite(recetaId) {
-    if (!recetaId) return;
-    if (!usuarioId) {
-      alert("Iniciá sesión para marcar favoritos.");
-      return;
-    }
-
-    const id = String(recetaId);
-    if (busyIds[id]) return;
-    const already = isFavorited(id);
-
-    setFavoritos((prev) => (already ? prev.filter((x) => x !== id) : [...prev, id]));
-    setBusyIds((b) => ({ ...b, [id]: true }));
-
+    setLoadingId(id);
     try {
-      if (already) {
-        const res = await fetch(`${apiBase.replace(/\/$/, "")}/favoritos/${usuarioId}/${id}`, {
-          method: "DELETE",
-        });
-        if (!res.ok) throw new Error("DELETE favorito falló");
+      await tryDeleteById(id, apiBase);
+
+      await Swal.fire({
+        icon: "success",
+        title: "Receta borrada",
+        timer: 1500,
+        showConfirmButton: false,
+      });
+
+      if (typeof onRecetasChanged === "function") {
+        onRecetasChanged();
       } else {
-        const res = await fetch(`${apiBase.replace(/\/$/, "")}/favoritos`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ usuarioId, recetaId: id }),
-        });
-        if (!res.ok) throw new Error("POST favorito falló");
+        setRecetasInternas((prev) =>
+          prev.filter(
+            (r) =>
+              String(r.id) !== String(id) &&
+              String(detectId(r.raw ?? r)) !== String(id)
+          )
+        );
       }
     } catch (err) {
-      console.error("No se pudo actualizar favorito:", err);
-      setFavoritos((prev) => (already ? [...prev, id] : prev.filter((x) => x !== id)));
-      alert("No se pudo actualizar favorito en el servidor.");
-    } finally {
-      setBusyIds((b) => {
-        const copy = { ...b };
-        delete copy[id];
-        return copy;
+      console.error("Error borrando receta:", err);
+
+      await Swal.fire({
+        icon: "error",
+        title: "Error",
+        text: "No se pudo borrar la receta. Revisá la consola del navegador.",
       });
+    } finally {
+      setLoadingId(null);
     }
-  }
+  };
+
+  /* ---------------- EDITAR RECETA: dispara evento y scrollea al formulario ---------------- */
+  const handleEdit = (rec) => {
+    window.dispatchEvent(
+      new CustomEvent("celiradar.editReceta", {
+        detail: { receta: rec.raw ?? rec },
+      })
+    );
+
+    const QUERY_CANDIDATES = [
+      "#form-receta",
+      "#recetaForm",
+      ".form-receta",
+      ".receta-form",
+      'form[data-role="receta-form"]',
+      "form.edit-receta",
+      "form",
+    ];
+
+    setTimeout(() => {
+      let target = null;
+      for (const sel of QUERY_CANDIDATES) {
+        const el = document.querySelector(sel);
+        if (el) {
+          target = el;
+          break;
+        }
+      }
+
+      if (target) {
+        try {
+          target.scrollIntoView({ behavior: "smooth", block: "start" });
+          const focusable =
+            target.querySelector('input, textarea, select, [tabindex]:not([tabindex="-1"])');
+          if (focusable) {
+            focusable.focus({ preventScroll: true });
+          }
+        } catch (err) {
+          console.warn("No se pudo desplazar al formulario de edición:", err);
+        }
+      }
+    }, 120);
+  };
 
   const valid = Array.isArray(recetasInternas)
     ? recetasInternas.filter(
         (r) =>
           r &&
-          ((typeof r.titulo === "string" && r.titulo.trim() !== "") ||
+          ((r.titulo && r.titulo.trim() !== "") ||
             (r.ingredientes &&
               (Array.isArray(r.ingredientes)
                 ? r.ingredientes.length > 0
                 : String(r.ingredientes).trim() !== "")) ||
             (r.pasos &&
-              (Array.isArray(r.pasos) ? r.pasos.length > 0 : String(r.pasos).trim() !== "")))
+              (Array.isArray(r.pasos)
+                ? r.pasos.length > 0
+                : String(r.pasos).trim() !== "")))
       )
     : [];
 
-  if (loading) return <div className={styles.mensaje}>Cargando recetas...</div>;
-  if (error) return <div className={styles.mensajeError}>{error}</div>;
-  if (!valid.length) return <div className={styles.mensaje}>No hay recetas para mostrar.</div>;
+  if (cargandoProp || loading)
+    return <div className={styles.mensaje}>Cargando recetas...</div>;
+
+  if (error)
+    return <div className={styles.mensajeError}>{error}</div>;
+
+  if (!valid.length)
+    return <div className={styles.mensaje}>No hay recetas para mostrar.</div>;
 
   return (
     <div className={styles.recipeList}>
       {valid.map((r, i) => {
         const id = r.id ?? `no-id-${i}`;
+        const uploader = getUploaderName(r.raw);
+
         return (
           <article key={id} className={styles.recipeCard} aria-labelledby={`titulo-${id}`}>
             <div className={styles.cardBody}>
@@ -220,7 +357,14 @@ export default function ListaReceta({
                 <h3 id={`titulo-${id}`} className={styles.title}>
                   {r.titulo}
                 </h3>
-                {r.categoria && <p className={styles.category}>{r.categoria}</p>}
+
+                {uploader ? (
+                  <p className={styles.uploader}>
+                    <small>Por: {uploader}</small>
+                  </p>
+                ) : null}
+
+                {r.categoria ? <p className={styles.category}>{r.categoria}</p> : null}
 
                 {Array.isArray(r.ingredientes) ? (
                   <div className={styles.section}>
@@ -255,15 +399,26 @@ export default function ListaReceta({
                 ) : null}
               </div>
 
+              {/* ACCIONES */}
               <div className={styles.cardActions}>
                 <button
-                  className={`${styles.favButton} ${isFavorited(id) ? styles.favOn : ""}`}
-                  onClick={() => toggleFavorite(id)}
-                  disabled={Boolean(busyIds[id])}
-                  aria-pressed={isFavorited(id)}
-                  title={isFavorited(id) ? "Quitar de favoritos" : "Agregar a favoritos"}
+                  type="button"
+                  className={styles.btn}
+                  onClick={() => handleEdit(r)}
+                  disabled={!!loadingId}
                 >
-                  <span aria-hidden>{isFavorited(id) ? "❤️" : "🤍"}</span>
+                  Editar
+                </button>
+
+                <button
+                  type="button"
+                  className={styles.btnDanger}
+                  onClick={() => handleDelete(r.raw ?? r)}
+                  disabled={!!loadingId}
+                >
+                  {loadingId && String(loadingId) === String(detectId(r.raw ?? r))
+                    ? "Borrando..."
+                    : "Borrar"}
                 </button>
               </div>
             </div>
@@ -276,33 +431,8 @@ export default function ListaReceta({
 
 ListaReceta.propTypes = {
   recetas: PropTypes.array,
-  usuarioId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
   apiBase: PropTypes.string,
+  cargando: PropTypes.bool,
+  onRecetasChanged: PropTypes.func,
 };
 
-// ---------------------- RecipeList (export nombrado) ----------------------
-export function RecipeList({ recetas }) {
-  if (!Array.isArray(recetas) || recetas.length === 0) {
-    return <p className={styles.mensaje}>No hay recetas en esta categoría.</p>;
-  }
-
-  return (
-    <div className={styles.recipeList}>
-      {recetas.map((r, i) => (
-        <div key={i} className={styles.recipeCard}>
-          <h3>{r.nombre}</h3>
-          <p>
-            <strong>Categoría:</strong> {r.categoria}
-          </p>
-          <p>
-            <strong>Ingredientes:</strong> {r.ingredientes}
-          </p>
-          <p>
-            <strong>Pasos:</strong> {r.pasos}
-          </p>
-          <p className={styles.autor}>👩‍🍳 Subido por: {r.autor || "Anónimo"}</p>
-        </div>
-      ))}
-    </div>
-  );
-}

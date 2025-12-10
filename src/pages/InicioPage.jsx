@@ -6,18 +6,29 @@ import MenuInicio from "../components/componentesInicio/MenuInicio";
 import SeccionInicio from "../components/componentesInicio/SeccionInicio";
 import Footer from "../components/Footer";
 
-import IniciarSesion from "../pages/IniciarSesion";
-import Registrarse from "../pages/Registrarse";
+import IniciarSesion from "./IniciarSesion";
+import Registrarse from "./Registrarse";
 
 import "/src/styles/Inicio.css";
 
 export default function InicioPage() {
   const navigate = useNavigate();
-  const { usuario } = useAuth();  // <<--- USUARIO REAL DESDE CONTEXTO
+  const { usuario } = useAuth(); // usuario real desde contexto
 
-  // Estados de modales
   const [mostrarLogin, setMostrarLogin] = useState(false);
   const [mostrarRegistro, setMostrarRegistro] = useState(false);
+
+  // Función segura para ir a recetas
+  const irARecetas = () => {
+    if (usuario) {
+      navigate("/recetas");
+    } else {
+      alert(
+        "Debes iniciar sesión o registrarte para ver las recetas."
+      );
+      setMostrarLogin(true); // opcional: abrir modal de login
+    }
+  };
 
   return (
     <div className="contenedor">
@@ -27,11 +38,7 @@ export default function InicioPage() {
         abrirLogin={() => setMostrarLogin(true)}
         abrirRegistro={() => setMostrarRegistro(true)}
         irAlMapa={() => navigate("/mapa")}
-        irARecetas={() =>
-          usuario
-            ? navigate("/recetas")
-            : alert("Debes iniciar sesión o suscribirte para ver las recetas.")
-        }
+        irARecetas={irARecetas}
       />
 
       <main className="main">

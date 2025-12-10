@@ -1,30 +1,38 @@
-import React from "react";
+import React, { useCallback } from "react";
 import styles from "./BarraSuperior.module.css";
-import { Search } from "lucide-react"; // Ícono de lupa
+import { Search } from "lucide-react";
 
 export default function BarraSuperior({ setFiltro, setBusqueda }) {
+
+  const handleBusqueda = useCallback((e) => {
+    setBusqueda(e.target.value);
+  }, [setBusqueda]);
+
+  const handleFiltro = useCallback((tipo) => {
+    setFiltro(tipo);
+  }, [setFiltro]);
+
   return (
     <div className={styles.barraSuperior}>
-
-      {/* Buscador a la izquierda */}
+      
       <div className={styles.buscadorCont}>
         <Search className={styles.icono} />
         <input
           type="text"
           placeholder="Buscar..."
-          onChange={(e) => setBusqueda(e.target.value)}
+          onChange={handleBusqueda}
         />
       </div>
 
-      {/* Filtros derecha */}
       <div className={styles.filtros}>
-        <button onClick={() => setFiltro("todos")}>Todos</button>
-        <button onClick={() => setFiltro("restaurante")}>Restaurantes</button>
-        <button onClick={() => setFiltro("cafe")}>Cafés</button>
-        <button onClick={() => setFiltro("dietetica")}>Dietéticas</button>
-        <button onClick={() => setFiltro("mercado")}>Mercados</button>
+        <button onClick={() => handleFiltro("todos")}>Todos</button>
+        <button onClick={() => handleFiltro("restaurante")}>Restaurantes</button>
+        <button onClick={() => handleFiltro("cafe")}>Cafés</button>
+        <button onClick={() => handleFiltro("dietetica")}>Dietéticas</button>
+        <button onClick={() => handleFiltro("mercado")}>Mercados</button>
       </div>
 
     </div>
   );
 }
+

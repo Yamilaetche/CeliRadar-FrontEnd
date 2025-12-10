@@ -1,14 +1,15 @@
-import React from "react";
+import React, { useMemo } from "react";
 import styles from "./Comentarios.module.css";
 
 export default function Comentarios({ comentarios = [] }) {
 
-  // 🔥 Ordenar comentarios del más reciente al más antiguo
-  const ordenados = [...comentarios].sort((a, b) => {
-    const fechaA = new Date(a.fecha || a.createdAt || 0);
-    const fechaB = new Date(b.fecha || b.createdAt || 0);
-    return fechaB - fechaA;
-  });
+  const ordenados = useMemo(() => {
+    return [...comentarios].sort((a, b) => {
+      const fechaA = new Date(a.fecha || a.createdAt || 0);
+      const fechaB = new Date(b.fecha || b.createdAt || 0);
+      return fechaB - fechaA;
+    });
+  }, [comentarios]);
 
   return (
     <div className={styles.comentarios}>
@@ -23,10 +24,7 @@ export default function Comentarios({ comentarios = [] }) {
             c.usuario?.email ||
             "Anónimo";
 
-          const fecha =
-            c.fecha ||
-            c.createdAt ||
-            null;
+          const fecha = c.fecha || c.createdAt;
 
           return (
             <li key={c.id} className={styles.item}>

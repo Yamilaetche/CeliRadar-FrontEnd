@@ -5,16 +5,18 @@ import AgregarComentario from "./AgregarComentario";
 import Comentarios from "./Comentarios";
 import Favoritos from "./Favoritos";
 
-export default function PanelInfo({
-  lugarSeleccionado,
-  onAgregarFavorito,
-  onCerrar,
-  usuario
-}) {
+// 🔹 Importar API_URL y useAuth
+import { API_URL } from "../../../config"; // Ajusta según la ubicación de tu config.js
+import { useAuth } from "../../../context/AuthContext"; // Ajusta según tu estructura
+
+export default function PanelInfo({ lugarSeleccionado, onAgregarFavorito, onCerrar }) {
   const [lugar, setLugar] = useState(null);
   const [mostrarFormulario, setMostrarFormulario] = useState(false);
   const [comentarios, setComentarios] = useState([]);
   const [esFavorito, setEsFavorito] = useState(false);
+
+  const { usuario, token } = useAuth();
+  const userId = usuario?.id;
 
   // ===============================
   // Cargar datos cuando cambia el lugar seleccionado
@@ -27,31 +29,32 @@ export default function PanelInfo({
     setMostrarFormulario(false);
 
     // 🔹 Cargar lugar
-    fetch(`http://localhost:3001/api/lugares/${lugarSeleccionado.id}`)
+    fetch(`${API_URL}/api/lugares/${lugarSeleccionado.id}`)
       .then((res) => res.json())
       .then((data) => setLugar(data))
       .catch((err) => console.error("Error cargando lugar:", err));
 
     // 🔹 Cargar comentarios
-    fetch(`http://localhost:3001/comentarios/lugar/${lugarSeleccionado.id}`)
+    fetch(`${API_URL}/comentarios/lugar/${lugarSeleccionado.id}`)
       .then((res) => res.json())
       .then((data) => setComentarios(Array.isArray(data) ? data : []))
       .catch((err) => console.error("Error cargando comentarios:", err));
 
-    // 🔹 Verificar si es favorito
-    if (usuario) {
-      const userId = usuario.id || usuario._id; // <-- Manejo flexible
-      fetch(`http://localhost:3001/favoritos/${userId}/${lugarSeleccionado.id}`)
+    // 🔹 Verificar favorito
+    if (userId && token) {
+      fetch(`${API_URL}/favoritos/${userId}/${lugarSeleccionado.id}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
         .then((res) => res.json())
         .then((data) => setEsFavorito(Boolean(data.esFavorito)))
         .catch(() => setEsFavorito(false));
     }
-  }, [lugarSeleccionado, usuario]);
+  }, [lugarSeleccionado, userId, token]);
 
   if (!lugar) return null;
 
   // ===============================
-  // Agregar comentario visualmente
+  // Agregar comentario en la interfaz
   // ===============================
   const agregarComentario = (nuevo) => {
     setComentarios((prev) => [nuevo, ...prev]);
@@ -67,10 +70,12 @@ export default function PanelInfo({
     }
 
     try {
-      const userId = usuario.id || usuario._id;
-      const res = await fetch("http://localhost:3001/favoritos", {
+      const res = await fetch(`${API_URL}/favoritos`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({
           usuarioId: userId,
           lugarId: lugar.id,
@@ -90,7 +95,6 @@ export default function PanelInfo({
 
   return (
     <aside className={styles.PanelInfo}>
-      {/* Botón cerrar panel */}
       <button className={styles.cerrar} onClick={onCerrar}>❌</button>
 
       <h3>
@@ -99,7 +103,7 @@ export default function PanelInfo({
 
       <p>{lugar.direccion}</p>
 
-      {/* Imágenes del lugar */}
+      {/* Galería */}
       {lugar.imagenes?.length > 0 ? (
         <div className={styles.galeria}>
           {lugar.imagenes.map((img) => (
@@ -125,21 +129,21 @@ export default function PanelInfo({
         }}
       />
 
-      {/* Formulario agregar comentario */}
+      {/* Formulario comentario */}
       {mostrarFormulario && (
         <AgregarComentario
           lugarId={lugar.id}
-          usuarioId={usuario?.id || usuario?._id}
+          usuarioId={userId}
           onEnviar={agregarComentario}
           onCerrar={() => setMostrarFormulario(false)}
         />
       )}
 
-      {/* Lista de comentarios */}
+      {/* Comentarios */}
       <Comentarios comentarios={comentarios} />
 
-      {/* Favoritos del usuario */}
-      {usuario && <Favoritos usuarioId={usuario.id || usuario._id} />}
+      {/* Lista de favoritos del usuario */}
+      {usuario && <Favoritos />}
     </aside>
   );
 }

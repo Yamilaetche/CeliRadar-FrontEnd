@@ -1,4 +1,8 @@
-export const BACKEND_BASES = [
-  "http://localhost:3001",
-  "http://127.0.0.1:3001"
-];
+import { API_URL } from './config.js';
+
+const res = await fetch(`${API_URL}/usuarios/login`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ email, password }),
+});
+const data = await res.json();

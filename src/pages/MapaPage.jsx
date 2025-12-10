@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { useAuth } from "../context/AuthContext"; // import del context
-import { useNavigate } from "react-router-dom";   // import de navegación
+import { useAuth } from "../context/AuthContext";
+import { useNavigate } from "react-router-dom";
 
 import MenuHorizontal from "../components/MenuHorizontal";
 import BarraSuperior from "../components/BarraSuperior";
@@ -8,11 +8,13 @@ import Mapa from "../components/componentesMapa/Mapa/Mapa";
 import PanelInfo from "../components/componentesMapa/Panel/PanelInfo";
 import Footer from "../components/Footer";
 
+import { API_URL } from "../config";   // 👈 NUEVO
+
 import "../styles/Mapa.css";
 
 export default function MapaPage() {
-  const { usuario } = useAuth(); // ✅ usuario logueado
-  const navigate = useNavigate(); // ✅ para navegar a /recetas
+  const { usuario } = useAuth();
+  const navigate = useNavigate();
 
   const [lugarSeleccionado, setLugarSeleccionado] = useState(null);
   const [filtro, setFiltro] = useState("todos");
@@ -21,7 +23,7 @@ export default function MapaPage() {
 
   // Cargar lugares desde backend
   useEffect(() => {
-    fetch("http://localhost:3001/api/lugares")
+    fetch(`${API_URL}/api/lugares`)
       .then((res) => res.json())
       .then((data) => {
         const mapped = data.map((l) => ({
@@ -77,4 +79,3 @@ export default function MapaPage() {
     </div>
   );
 }
-

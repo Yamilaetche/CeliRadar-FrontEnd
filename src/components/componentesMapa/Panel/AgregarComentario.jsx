@@ -1,30 +1,40 @@
 import React, { useState } from "react";
 import styles from "./AgregarComentario.module.css";
 
-export default function AgregarComentario({ lugarId, usuario, onEnviar, onCerrar }) {
+// 🔹 Importaciones corregidas
+import { useAuth } from "../../../context/AuthContext";
+import { API_URL } from "../../../config";
+
+export default function AgregarComentario({ lugarId, onEnviar, onCerrar }) {
   const [texto, setTexto] = useState("");
+  const { usuario, token } = useAuth();
 
   const handleSubmit = async () => {
+    if (!usuario || !token) {
+      alert("Debes iniciar sesión para enviar un comentario.");
+      return;
+    }
+
     if (!texto.trim()) {
       alert("Escribe un comentario antes de enviarlo.");
       return;
     }
 
     try {
-      const res = await fetch(`http://localhost:3001/api/lugares/${lugarId}/comentarios`, {
+      const res = await fetch(`${API_URL}/api/lugares/${lugarId}/comentarios`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          usuarioId: usuario.id,
-          texto,
-        }),
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ texto }),
       });
 
       if (!res.ok) throw new Error("Error en la respuesta del servidor");
 
       const nuevoComentario = await res.json();
 
-      // 🔥 Añadir manualmente el usuario al comentario creado
+      // Añadir manualmente info del usuario
       nuevoComentario.usuario = {
         id: usuario.id,
         email: usuario.email,
@@ -33,12 +43,10 @@ export default function AgregarComentario({ lugarId, usuario, onEnviar, onCerrar
 
       setTexto("");
       onEnviar && onEnviar(nuevoComentario);
-
-      // 🔥 Cerrar el formulario luego de enviar
       onCerrar && onCerrar();
-
     } catch (err) {
       console.error("Error al enviar comentario:", err);
+      alert("No se pudo enviar el comentario.");
     }
   };
 
