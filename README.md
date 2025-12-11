@@ -115,15 +115,17 @@ Mapas: Leaflet
 
 
 📡 Links importantes
+
 🌐 Web
 👉 URL del sitio: https://celiradar.web.app 
+
 💻 Repositorios
 Frontend: https://github.com/Yamilaetche/CeliRadar-FrontEnd 
-
-
 Backend: https://github.com/SilvanaSarmiento/Celiradar-BackEnd 
+
 📂 Carpeta de Drive del Proyecto
 https://drive.google.com/drive/u/0/folders/1xE67JhvIWYzztYsy07uSido1qEz7nVgO
+
 💻 Jira 
 https://yamietche2025.atlassian.net/jira/software/projects/SCRUM/issues?jql=project%20%3D%20%22SCRUM%22%20ORDER%20BY%20created%20DESC 
 
